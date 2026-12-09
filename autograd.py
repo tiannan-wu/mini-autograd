@@ -1,19 +1,15 @@
-"""
-W1 骨架：从零实现一个自动微分引擎（对标 micrograd，但要自己写）
+"""标量自动微分引擎（micrograd 风格，无第三方依赖）。
 
-目标：让 test_gradcheck.py 全绿。
-规则：不许 import torch / numpy 的自动微分，只准用 math 和 list。
+核心是一个 Value 类，同时承担四件事：存数值、存累积梯度、记父节点、持有一个
+「收到梯度后怎么分给输入」的闭包。前向只算数值，反向做拓扑排序后逆序调用闭包。
 
-跑法：
-    python autograd_skeleton.py     # 看到 2.0 就算正向通了
-    python test_gradcheck.py        # 全绿才算过关
+梯度正确性用中心差分验证，见 test_gradcheck.py。
 """
 
 from __future__ import annotations
 
 import math
 
-from torch.autograd import backward
 
 
 class Value:
@@ -73,7 +69,6 @@ class Value:
         out = Value(self.data * other.data, (self, other), "*")
 
         def _backward():
-            # TODO: 补全。提示：乘法是「交叉相乘」，d(a*b)/da = b
             self.grad += out.grad * other.data
             other.grad += out.grad * self.data
 
@@ -84,7 +79,6 @@ class Value:
 
     def __pow__(self, other: float):
         other = other if isinstance(other, Value) else Value(other)
-        # TODO: 只有标量指数，d(x^n)/dx = n * x^(n-1)
         out = Value(self.data ** other.data, (self, other), "**")
 
         def _backward():
@@ -94,7 +88,6 @@ class Value:
         return out
 
     def exp(self):
-        # TODO: d(e^x)/dx = e^x，可以复用 out.data
         out = Value(math.exp(self.data), (self,), "exp**x")
 
         def _backward():
@@ -104,7 +97,6 @@ class Value:
         return out
 
     def log(self):
-        # TODO: d(ln x)/dx = 1/x
         out = Value(math.log(self.data), (self,), "ln(x)")
 
         def _backward():
@@ -114,7 +106,6 @@ class Value:
         return out
 
     def relu(self):
-        # TODO: x>0 时梯度原样，否则 0
         out = Value(max(0.0, self.data), (self,), "relu")
         def _backward():
             self.grad += (1.0 if self.data > 0 else 0.0) * out.grad
@@ -122,7 +113,6 @@ class Value:
         return out
 
     def tanh(self):
-        # TODO: d(tanh x)/dx = 1 - tanh(x)^2
         out = Value(math.tanh(self.data), (self,), "tanh(x)")
         def _backward():
             self.grad += (1 - out.data**2) * out.grad
