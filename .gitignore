@@ -1,6 +1,3 @@
-﻿__pycache__/
+__pycache__/
 *.pyc
-.idea/
-*.docx
-~$*
-.DS_Store
+out/
